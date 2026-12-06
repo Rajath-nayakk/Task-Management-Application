@@ -251,20 +251,27 @@ router.put('/:id', async (req: Request, res: Response, next: NextFunction) => {
     }
 
     const isCompleted =
-      body.completed !== undefined ? body.completed : body.status === 'done';
-    const dueDate = body.dueDate !== undefined ? (body.dueDate === '' ? null : body.dueDate) : undefined;
+      body.completed !== undefined
+        ? body.completed
+        : body.status !== undefined
+          ? body.status === 'done'
+          : undefined;
+    const hasDescription = body.description !== undefined;
+    const descriptionValue = body.description === '' ? null : body.description ?? null;
+    const hasDueDate = body.dueDate !== undefined;
+    const dueDateValue = body.dueDate === '' ? null : body.dueDate ?? null;
 
     const sql = `
       UPDATE tasks
       SET
         title = COALESCE($1, title),
-        description = CASE WHEN $2::text IS NOT NULL THEN $2 ELSE description END,
-        priority = COALESCE($3, priority),
-        status = COALESCE($4, status),
-        due_date = CASE WHEN $5::text IS NOT NULL THEN $5::date ELSE due_date END,
-        completed = COALESCE($6, completed),
+        description = CASE WHEN $2::boolean THEN $3 ELSE description END,
+        priority = COALESCE($4, priority),
+        status = COALESCE($5, status),
+        due_date = CASE WHEN $6::boolean THEN $7::date ELSE due_date END,
+        completed = COALESCE($8, completed),
         updated_at = NOW()
-      WHERE id = $7 AND user_id = $8
+      WHERE id = $9 AND user_id = $10
       RETURNING
         id,
         user_id AS "userId",
@@ -279,12 +286,14 @@ router.put('/:id', async (req: Request, res: Response, next: NextFunction) => {
     `;
 
     const result = await pool.query(sql, [
-      body.title,
-      body.description,
-      body.priority,
-      body.status,
-      dueDate,
-      isCompleted,
+      body.title ?? null,
+      hasDescription,
+      descriptionValue,
+      body.priority ?? null,
+      body.status ?? null,
+      hasDueDate,
+      dueDateValue,
+      isCompleted ?? null,
       taskId,
       userId,
     ]);

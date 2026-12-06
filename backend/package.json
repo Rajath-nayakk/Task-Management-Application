@@ -11,7 +11,8 @@
     "db:check": "tsx src/db/check.ts",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/seed.ts",
-    "test": "node test-phase7.cjs"
+    "test": "node test-phase7.cjs",
+    "test:unit": "tsx --test tests/unit.test.ts"
   },
   "keywords": [
     "taskbuddy",

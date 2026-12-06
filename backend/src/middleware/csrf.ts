@@ -29,7 +29,11 @@ export const csrfProtection = (req: Request, res: Response, next: NextFunction):
     const originUrl = new URL(originHeader);
     const expectedUrl = new URL(allowedOrigin);
     const isProduction = process.env.NODE_ENV === 'production';
-    if (originUrl.host !== expectedUrl.host && (isProduction || !originUrl.host.includes('localhost'))) {
+    const isLocalDevHost =
+      !isProduction && (originUrl.hostname === 'localhost' || originUrl.hostname === '127.0.0.1');
+    const matchesAllowed =
+      originUrl.protocol === expectedUrl.protocol && originUrl.host === expectedUrl.host;
+    if (!matchesAllowed && !isLocalDevHost) {
       res.status(403).json({
         success: false,
         error: 'CSRF validation failed: Request origin not allowed.',
@@ -37,14 +41,11 @@ export const csrfProtection = (req: Request, res: Response, next: NextFunction):
       return;
     }
   } catch {
-    // If URL parsing fails
-    if (process.env.NODE_ENV === 'production') {
-      res.status(403).json({
-        success: false,
-        error: 'CSRF validation failed: Invalid origin format.',
-      });
-      return;
-    }
+    res.status(403).json({
+      success: false,
+      error: 'CSRF validation failed: Invalid origin format.',
+    });
+    return;
   }
 
   next();
